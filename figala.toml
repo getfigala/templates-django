@@ -1,0 +1,17 @@
+# Django 6.1 with PostgreSQL on Figala: gunicorn, static files with WhiteNoise, migrations before every deployment.
+"$schema" = "https://figala.dev/schema/figala.json"
+
+[services.web]
+primary = true
+build = "python manage.py collectstatic --noinput"
+start = "gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -"
+# A friss adatbázis az első percekben még újraindulhat: a migráció kétszer újrapróbál.
+predeploy = "python manage.py migrate --noinput || { sleep 20; python manage.py migrate --noinput; } || { sleep 40; python manage.py migrate --noinput; }"
+health = "/health/"
+
+[services.web.env]
+DATABASE_URL = "${{db.DATABASE_URL}}"
+DJANGO_SECRET_KEY = { generate = "secret" }
+
+[databases.db]
+engine = "postgres"
